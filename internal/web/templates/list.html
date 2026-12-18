@@ -1,0 +1,46 @@
+{{define "company"}}{{if .JobURL}}<a href="{{.JobURL}}" target="_blank" rel="noopener noreferrer">{{.Company}}</a>{{else}}{{.Company}}{{end}}{{end -}}
+
+{{template "top" .}}
+<section>
+<h2>Add an application</h2>
+<form method="post" action="/applications" class="fields">
+<input type="hidden" name="id" value="{{.Form.ID}}">
+<label for="company">Company</label>
+<input type="text" id="company" name="company" value="{{.Form.Company}}">
+<label for="job_title">Job title</label>
+<input type="text" id="job_title" name="job_title" value="{{.Form.JobTitle}}">
+<label for="job_url">Job URL (optional)</label>
+<input type="text" id="job_url" name="job_url" value="{{.Form.JobURL}}">
+<label for="date_applied">Date applied (YYYY-MM-DD)</label>
+<input type="text" id="date_applied" name="date_applied" value="{{.Form.DateApplied}}">
+<label for="notes">Notes (optional)</label>
+{{/* A browser drops the first newline after the tag, so this one protects a newline the user typed. */ -}}
+<textarea id="notes" name="notes" rows="3">
+{{.Form.Notes}}</textarea>
+<label for="stage">Stage</label>
+<select id="stage" name="stage">
+{{range .Stages}}<option{{if eq . $.Form.Stage}} selected{{end}}>{{.}}</option>
+{{end}}</select>
+<button type="submit">Add application</button>
+</form>
+</section>
+
+<section>
+<h2>All applications</h2>
+{{if .View.Apps}}<table>
+<thead>
+<tr><th scope="col">Company</th><th scope="col">Job title</th><th scope="col">Stage</th><th scope="col">Date applied</th><th scope="col">Follow-up</th></tr>
+</thead>
+<tbody>
+{{range .View.Apps}}<tr>
+<td>{{template "company" .}}</td>
+<td>{{.JobTitle}}{{with .Notes}}<div class="notes">{{.}}</div>{{end}}</td>
+<td>{{.Stage}}</td>
+<td>{{or .DateApplied "-"}}</td>
+<td>{{or .FollowUp "-"}}</td>
+</tr>
+{{end}}</tbody>
+</table>
+{{else}}<p>No applications yet</p>
+{{end}}</section>
+{{template "bottom" .}}

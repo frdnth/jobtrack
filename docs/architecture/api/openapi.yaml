@@ -1,0 +1,369 @@
+openapi: 3.1.0
+info:
+  title: jobtrack
+  version: 0.1.0
+  description: |
+    HTTP contract for jobtrack, a single-user page served on the builder's laptop (HLD, ADR-002).
+    The pages are server-rendered HTML. Every change is an HTML form post
+    (application/x-www-form-urlencoded) that answers 303 See Other to the list page on success.
+    It re-renders a page with an error status on failure.
+
+    Error shape (one for every operation): the response is a full HTML page with the status below,
+    and the message appears word for word in a single paragraph `p#error` with `role="alert"`.
+      - 422 a validation rule failed (FR-001, FR-002, FR-003, FR-005); one message, the first rule that fails in AC order
+      - 404 "Application not found" (AC-002.3, AC-003.4, AC-005.4, AC-007.3, AC-008.4)
+      - 500 "Could not save your change" (AC-012.4)
+      - 403 "Forbidden": Host not allowed, or a cross-origin POST (NFR-004, NFR-005, ADR-003)
+      - 413 "Request too large": on every POST, encoded form body over 128 KiB (131,072 bytes); a valid form at the AC-001.4 limits is under 90,000 bytes (HLD Cross-cutting)
+
+    Authentication: none. There is one user and no login (constitution, PRD "Users and roles").
+    Access is limited by the loopback listener and the Host and cross-origin guard in ADR-003,
+    which runs before every operation. That is why `security` is empty.
+servers:
+  - url: http://127.0.0.1:4545
+    description: Default address; change it with the -addr flag (FR-013).
+security: []
+paths:
+  /:
+    get:
+      operationId: listApplications
+      summary: List page with the add form, the due list, the stage filter and all applications (FR-001, FR-006, FR-009, FR-010, NFR-001).
+      description: |
+        Due list: every application with a follow-up date on or before today, oldest first, each with company,
+        job title, stage and follow-up date, and "Overdue by {days} days" ("Overdue by 1 day") when the date is before today (AC-006.1, AC-006.2).
+        It shows "No follow-ups due" when empty (AC-006.3), and it is the same whatever filter is picked (AC-010.4).
+        All applications: company, job title, stage, date applied and follow-up date, most recently changed first (AC-009.1).
+        It shows "No applications yet" when there are none (AC-009.2), or "No applications in {stage}" when the filter matches none (AC-010.3).
+        A company with a job URL is a link that opens in a new tab (AC-009.3). Every field is shown as escaped plain text (AC-009.4).
+        The add form carries a fresh `id` in a hidden field (ADR-001).
+      parameters:
+        - name: stage
+          in: query
+          required: false
+          description: >-
+            Stage filter (FR-010). Absent or empty means "All stages" (AC-010.2). An unknown value lists all applications and answers 422 "Unknown stage: {stage}".
+          schema:
+            type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/Page'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /applications:
+    post:
+      operationId: createApplication
+      summary: Add an application (FR-001), applying the follow-up and date-applied rules for its stage (FR-004, FR-011) and saving to disk before answering (FR-012).
+      description: |
+        If `id` already exists, the post is a resubmission of the same form: answer 303 and change nothing (ADR-001).
+        On 422 the list page is re-rendered with the add form still holding what the user typed (Journey 1).
+        On 500 nothing is created, and the add form keeps what the user typed.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApplicationForm'
+      responses:
+        '303':
+          $ref: '#/components/responses/SeeOther'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/SaveFailed'
+  /applications/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    post:
+      operationId: updateApplication
+      summary: Save changed details of an application (FR-002, FR-012).
+      description: |
+        The rules in AC-001.2 to AC-001.6 apply (AC-002.2). On 422 the edit page is re-rendered with the user's input and the message,
+        and the stored values are unchanged. Stage and follow-up date are not part of this form.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DetailsForm'
+      responses:
+        '303':
+          $ref: '#/components/responses/SeeOther'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/SaveFailed'
+  /applications/{id}/edit:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    get:
+      operationId: showEditApplication
+      summary: Edit page with the details form (FR-002) and the follow-up date form (FR-005).
+      responses:
+        '200':
+          $ref: '#/components/responses/Page'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /applications/{id}/stage:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    post:
+      operationId: changeApplicationStage
+      summary: Move an application to a stage (FR-003), resetting or clearing its follow-up date (FR-004) and filling an empty date applied (FR-011).
+      description: |
+        Same stage as now: no write, follow-up date unchanged (AC-004.3), answer 303.
+        Unknown stage: 422 "Unknown stage: {stage}" on the list page, nothing changed (AC-003.3, AC-004.4).
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StageForm'
+      responses:
+        '303':
+          $ref: '#/components/responses/SeeOther'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/SaveFailed'
+  /applications/{id}/follow-up:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    post:
+      operationId: setFollowUpDate
+      summary: Set, change or clear a follow-up date by hand (FR-005).
+      description: |
+        An empty `follow_up` clears the date (AC-005.2). Past dates are allowed (A-011).
+        Invalid date: 422 "Follow-up date must be a valid date (YYYY-MM-DD)" on the edit page, earlier value kept (AC-005.3).
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FollowUpForm'
+      responses:
+        '303':
+          $ref: '#/components/responses/SeeOther'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/SaveFailed'
+  /applications/{id}/done:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    post:
+      operationId: markFollowUpDone
+      summary: Mark a follow-up done (FR-007). The date becomes today + 7 in Applied, Screening, Interviewing or Offer and is cleared otherwise.
+      description: Repeating it on the same day gives the same result, so a resent form is harmless.
+      requestBody:
+        required: false
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReturnFilter'
+      responses:
+        '303':
+          $ref: '#/components/responses/SeeOther'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '500':
+          $ref: '#/components/responses/SaveFailed'
+  /applications/{id}/delete:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    get:
+      operationId: showDeleteConfirmation
+      summary: Confirmation page asking "Delete {company}, {job title}? This cannot be undone." with Confirm and Cancel (FR-008, AC-008.1, AC-008.3).
+      responses:
+        '200':
+          $ref: '#/components/responses/Page'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: deleteApplication
+      summary: Delete an application permanently after confirmation (FR-008, AC-008.2). This is the only operation that removes a record (NFR-008).
+      requestBody:
+        required: false
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReturnFilter'
+      responses:
+        '303':
+          $ref: '#/components/responses/SeeOther'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '500':
+          $ref: '#/components/responses/SaveFailed'
+  /static/style.css:
+    get:
+      operationId: getStylesheet
+      summary: The page's only stylesheet, served from the binary so the page loads nothing external (NFR-003, NFR-007).
+      responses:
+        '200':
+          description: The stylesheet.
+          content:
+            text/css:
+              schema:
+                type: string
+        '403':
+          $ref: '#/components/responses/Forbidden'
+components:
+  parameters:
+    ApplicationId:
+      name: id
+      in: path
+      required: true
+      description: Application id. Anything that is not 32 lowercase hex characters, or not stored, answers 404 "Application not found".
+      schema:
+        type: string
+  schemas:
+    Stage:
+      type: string
+      description: The fixed stage list (AC-003.1).
+      enum: [Saved, Applied, Screening, Interviewing, Offer, Rejected, Withdrawn]
+    HtmlPage:
+      type: string
+      description: |
+        A full HTML document. When it reports an error, the message is the text of the single paragraph
+        `p#error` (with `role="alert"`), word for word as listed in info.description and the operation.
+    ReturnFilter:
+      type: object
+      properties:
+        filter:
+          type: string
+          description: The stage filter the form was posted from. The 303 goes to `/?stage={filter}`, or to `/` when it is empty or unknown.
+    DetailsForm:
+      type: object
+      required: [company, job_title]
+      properties:
+        company:
+          type: string
+          description: Trimmed. Required, "Company is required" (AC-001.2). Over 200 characters gives "Company is too long; the limit is 200 characters" (AC-001.4).
+        job_title:
+          type: string
+          description: Trimmed. Required, "Job title is required" (AC-001.3). Over 200 characters gives "Job title is too long; the limit is 200 characters" (AC-001.4).
+        job_url:
+          type: string
+          description: Optional, trimmed. Over 2000 characters gives "Job URL is too long; the limit is 2000 characters" (AC-001.4). Not starting with http:// or https:// gives "Job URL must start with http:// or https://" (AC-001.5).
+        date_applied:
+          type: string
+          description: Optional, YYYY-MM-DD. Not a valid date, or later than today, gives "Date applied must be a valid date, today or earlier" (AC-001.6).
+        notes:
+          type: string
+          description: Optional, stored as typed. Over 5000 characters gives "Notes is too long; the limit is 5000 characters" (AC-001.4).
+        filter:
+          type: string
+          description: Same as ReturnFilter.filter.
+    ApplicationForm:
+      allOf:
+        - $ref: '#/components/schemas/DetailsForm'
+        - type: object
+          required: [id]
+          properties:
+            id:
+              type: string
+              description: Hidden field, 32 lowercase hex characters generated when the add form was rendered (ADR-001). A malformed value answers 422 and a fresh form.
+            stage:
+              type: string
+              description: >-
+                One of Stage. Empty means Applied (AC-001.1, A-002). Unknown gives "Unknown stage: {stage}" (AC-003.3).
+    StageForm:
+      type: object
+      required: [stage]
+      properties:
+        stage:
+          type: string
+          description: >-
+            One of Stage. Any other value gives "Unknown stage: {stage}" (AC-003.3).
+        filter:
+          type: string
+          description: Same as ReturnFilter.filter.
+    FollowUpForm:
+      type: object
+      properties:
+        follow_up:
+          type: string
+          description: YYYY-MM-DD, or empty to clear (AC-005.2). Anything else gives "Follow-up date must be a valid date (YYYY-MM-DD)" (AC-005.3).
+        filter:
+          type: string
+          description: Same as ReturnFilter.filter.
+  responses:
+    Page:
+      description: The requested page.
+      content:
+        text/html:
+          schema:
+            $ref: '#/components/schemas/HtmlPage'
+    SeeOther:
+      description: The change was saved to disk (AC-012.2). Redirect to the list page, keeping the stage filter (ADR-002).
+      headers:
+        Location:
+          description: "`/` or `/?stage={filter}`."
+          schema:
+            type: string
+    ValidationFailed:
+      description: A validation rule failed and nothing was stored. The form's page is re-rendered with the user's input and the rule's message in `p#error`.
+      content:
+        text/html:
+          schema:
+            $ref: '#/components/schemas/HtmlPage'
+    NotFound:
+      description: The application no longer exists. The list page is re-rendered from current data, and `p#error` holds "Application not found".
+      content:
+        text/html:
+          schema:
+            $ref: '#/components/schemas/HtmlPage'
+    SaveFailed:
+      description: The change could not be written to disk. The page shows the values from before the change, and `p#error` holds "Could not save your change" (AC-012.4).
+      content:
+        text/html:
+          schema:
+            $ref: '#/components/schemas/HtmlPage'
+    Forbidden:
+      description: The Host header is not 127.0.0.1:{port} or localhost:{port}, or a POST came from another origin (NFR-004, NFR-005, ADR-003). Nothing changes, and the body holds "Forbidden".
+      content:
+        text/html:
+          schema:
+            $ref: '#/components/schemas/HtmlPage'
+    TooLarge:
+      description: The encoded form body is over 128 KiB (131,072 bytes). Nothing changes, and the body holds "Request too large".
+      content:
+        text/html:
+          schema:
+            $ref: '#/components/schemas/HtmlPage'

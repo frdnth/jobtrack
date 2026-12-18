@@ -1,0 +1,17 @@
+{{define "top"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jobtrack</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<h1>jobtrack</h1>
+{{with .Error}}<p id="error" role="alert">{{.}}</p>
+{{end}}{{end}}
+
+{{define "bottom"}}</body>
+</html>
+{{end}}
