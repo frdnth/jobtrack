@@ -1,6 +1,24 @@
 {{define "company"}}{{if .JobURL}}<a href="{{.JobURL}}" target="_blank" rel="noopener noreferrer">{{.Company}}</a>{{else}}{{.Company}}{{end}}{{end -}}
 
 {{template "top" .}}
+<section aria-labelledby="due-heading">
+<h2 id="due-heading">Follow-ups due</h2>
+{{if .View.Due}}<table>
+<thead>
+<tr><th scope="col">Company</th><th scope="col">Job title</th><th scope="col">Stage</th><th scope="col">Follow-up</th></tr>
+</thead>
+<tbody>
+{{range .View.Due}}<tr>
+<td>{{template "company" .}}</td>
+<td>{{.JobTitle}}</td>
+<td>{{.Stage}}</td>
+<td>{{.FollowUp}}{{with .Overdue}} <span class="overdue">{{.}}</span>{{end}}</td>
+</tr>
+{{end}}</tbody>
+</table>
+{{else}}<p>No follow-ups due</p>
+{{end}}</section>
+
 <section>
 <h2>Add an application</h2>
 <form method="post" action="/applications" class="fields">
@@ -29,15 +47,22 @@
 <h2>All applications</h2>
 {{if .View.Apps}}<table>
 <thead>
-<tr><th scope="col">Company</th><th scope="col">Job title</th><th scope="col">Stage</th><th scope="col">Date applied</th><th scope="col">Follow-up</th></tr>
+<tr><th scope="col">Company</th><th scope="col">Job title</th><th scope="col">Stage</th><th scope="col">Date applied</th><th scope="col">Follow-up</th><th scope="col">Change stage</th></tr>
 </thead>
 <tbody>
-{{range .View.Apps}}<tr>
+{{range $app := .View.Apps}}<tr>
 <td>{{template "company" .}}</td>
 <td>{{.JobTitle}}{{with .Notes}}<div class="notes">{{.}}</div>{{end}}</td>
 <td>{{.Stage}}</td>
 <td>{{or .DateApplied "-"}}</td>
 <td>{{or .FollowUp "-"}}</td>
+<td><form method="post" action="/applications/{{.ID}}/stage" class="move">
+<label for="stage-{{.ID}}">Move to</label>
+<select id="stage-{{.ID}}" name="stage">
+{{range $.Stages}}<option{{if eq . $app.Stage}} selected{{end}}>{{.}}</option>
+{{end}}</select>
+<button type="submit">Change stage<span class="sr-only"> of {{.Company}}</span></button>
+</form></td>
 </tr>
 {{end}}</tbody>
 </table>

@@ -1,7 +1,7 @@
 * { box-sizing: border-box; }
 
 body {
-  max-width: 60rem;
+  max-width: 70rem;
   margin: 2rem auto;
   padding: 0 1rem;
   font: 1rem/1.5 system-ui, sans-serif;
@@ -44,6 +44,9 @@ button { padding: .4rem 1rem; border-color: #0550ae; background: #0550ae; color:
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: .5rem .75rem .5rem 0; border-bottom: 1px solid #d0d7de; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 th, td:nth-child(n+3) { white-space: nowrap; }
+
+.overdue { margin-left: .5rem; font-weight: 600; color: #b42318; }
+.move { display: flex; gap: .4rem; align-items: center; }
 
 .notes { margin-top: .25rem; font-size: .875rem; color: #57606a; white-space: pre-wrap; }
 

@@ -39,9 +39,9 @@ func TestList(t *testing.T) {
 	t.Run("TC-M1-12 newest changed first with every column", func(t *testing.T) {
 		rows := regexp.MustCompile(`(?s)<tr>\n<td>.*?</tr>`).FindAllString(body, -1)
 		want := [][]string{
-			{"Newest", "Engineer", "Offer", "<td>2026-12-10</td>", "<td>2026-12-24</td>"},
-			{"Middle", "Analyst", "Saved", "<td>-</td>\n<td>-</td>"},
-			{"Oldest", "Tester", "Applied", "<td>-</td>\n<td>-</td>"},
+			{"Newest", "Engineer", "<td>Offer</td>", "<td>2026-12-10</td>", "<td>2026-12-24</td>"},
+			{"Middle", "Analyst", "<td>Saved</td>", "<td>-</td>\n<td>-</td>"},
+			{"Oldest", "Tester", "<td>Applied</td>", "<td>-</td>\n<td>-</td>"},
 		}
 		if len(rows) != len(want) {
 			t.Fatalf("%d rows, want %d", len(rows), len(want))
@@ -89,8 +89,8 @@ func TestList(t *testing.T) {
 				t.Errorf("no label for %s", tag)
 			}
 		}
-		if n != 6 {
-			t.Errorf("%d visible controls, want 6", n)
+		if n != 9 { // 6 in the add form and a stage select in each of the 3 rows
+			t.Errorf("%d visible controls, want 9", n)
 		}
 	})
 }

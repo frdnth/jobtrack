@@ -46,6 +46,7 @@ func New(t *tracker.Tracker) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.list)
 	mux.HandleFunc("POST /applications", s.create)
+	mux.HandleFunc("POST /applications/{id}/stage", s.changeStage)
 	mux.HandleFunc("GET /static/style.css", s.stylesheet)
 	return mux
 }

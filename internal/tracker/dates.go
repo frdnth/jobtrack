@@ -20,3 +20,10 @@ func addDays(date string, n int) string {
 	d, _ := parseDate(date)
 	return d.AddDate(0, 0, n).Format(DateLayout)
 }
+
+// daysBetween counts the calendar days from one valid date to another, negative if to is earlier.
+func daysBetween(from, to string) int {
+	f, _ := parseDate(from)
+	t, _ := parseDate(to)
+	return int(t.Sub(f) / (24 * time.Hour))
+}

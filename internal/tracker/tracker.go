@@ -31,6 +31,7 @@ type Input struct{ ID, Company, JobTitle, JobURL, DateApplied, Notes, Stage stri
 // View is what the list page shows.
 type View struct {
 	Today string
+	Due   []DueItem     // oldest follow-up first
 	Apps  []Application // newest changed first
 }
 
@@ -74,13 +75,14 @@ func (t *Tracker) Create(in Input) error {
 	}))
 }
 
-// List returns every application, most recently changed first.
+// List returns every application, most recently changed first, and the ones due for a follow-up.
 func (t *Tracker) List() View {
 	apps := t.store.All()
 	slices.SortFunc(apps, func(a, b Application) int {
 		return cmp.Or(b.UpdatedAt.Compare(a.UpdatedAt), cmp.Compare(a.ID, b.ID))
 	})
-	return View{Today: today(t.now()), Apps: apps}
+	today := today(t.now())
+	return View{Today: today, Due: buildDue(apps, today), Apps: apps}
 }
 
 // saveErr turns the store's save failure into ErrSave, so callers don't need to know the store.
