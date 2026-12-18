@@ -5,7 +5,7 @@
 <h2 id="due-heading">Follow-ups due</h2>
 {{if .View.Due}}<table>
 <thead>
-<tr><th scope="col">Company</th><th scope="col">Job title</th><th scope="col">Stage</th><th scope="col">Follow-up</th></tr>
+<tr><th scope="col">Company</th><th scope="col">Job title</th><th scope="col">Stage</th><th scope="col">Follow-up</th><th scope="col">Action</th></tr>
 </thead>
 <tbody>
 {{range .View.Due}}<tr>
@@ -13,6 +13,10 @@
 <td>{{.JobTitle}}</td>
 <td>{{.Stage}}</td>
 <td>{{.FollowUp}}{{with .Overdue}} <span class="overdue">{{.}}</span>{{end}}</td>
+<td><form method="post" action="/applications/{{.ID}}/done">
+<input type="hidden" name="filter" value="{{$.View.Filter}}">
+<button type="submit">Mark done<span class="sr-only"> {{.Company}}</span></button>
+</form></td>
 </tr>
 {{end}}</tbody>
 </table>
@@ -33,6 +37,14 @@
 
 <section>
 <h2>All applications</h2>
+<form method="get" action="/" class="filter">
+<label for="stage-filter">Show stage</label>
+<select id="stage-filter" name="stage">
+<option value="">All stages</option>
+{{range .Stages}}<option{{if eq . $.View.Filter}} selected{{end}}>{{.}}</option>
+{{end}}</select>
+<button type="submit">Apply filter</button>
+</form>
 {{if .View.Apps}}<table>
 <thead>
 <tr><th scope="col">Company</th><th scope="col">Job title</th><th scope="col">Stage</th><th scope="col">Date applied</th><th scope="col">Follow-up</th><th scope="col">Change stage</th><th scope="col">Actions</th></tr>
@@ -45,16 +57,18 @@
 <td>{{or .DateApplied "-"}}</td>
 <td>{{or .FollowUp "-"}}</td>
 <td><form method="post" action="/applications/{{.ID}}/stage" class="move">
+<input type="hidden" name="filter" value="{{$.View.Filter}}">
 <label for="stage-{{.ID}}">Move to</label>
 <select id="stage-{{.ID}}" name="stage">
 {{range $.Stages}}<option{{if eq . $app.Stage}} selected{{end}}>{{.}}</option>
 {{end}}</select>
 <button type="submit">Change stage<span class="sr-only"> of {{.Company}}</span></button>
 </form></td>
-<td><a href="/applications/{{.ID}}/edit">Edit<span class="sr-only"> {{.Company}}</span></a> <a href="/applications/{{.ID}}/delete">Delete<span class="sr-only"> {{.Company}}</span></a></td>
+<td><a href="/applications/{{.ID}}/edit{{with $.View.Filter}}?filter={{.}}{{end}}">Edit<span class="sr-only"> {{.Company}}</span></a> <a href="/applications/{{.ID}}/delete{{with $.View.Filter}}?filter={{.}}{{end}}">Delete<span class="sr-only"> {{.Company}}</span></a></td>
 </tr>
 {{end}}</tbody>
 </table>
+{{else if .View.Filter}}<p>No applications in {{.View.Filter}}</p>
 {{else}}<p>No applications yet</p>
 {{end}}</section>
 {{template "bottom" .}}

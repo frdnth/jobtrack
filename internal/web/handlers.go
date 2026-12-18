@@ -7,12 +7,17 @@ import (
 )
 
 func (s *server) list(w http.ResponseWriter, r *http.Request) {
-	s.renderList(w, http.StatusOK, "", formValues{})
+	stage := r.URL.Query().Get("stage")
+	if err := tracker.CheckFilter(stage); err != nil {
+		s.fail(w, err, formValues{})
+		return
+	}
+	s.renderList(w, http.StatusOK, "", formValues{Filter: stage})
 }
 
 // postedForm is the add or edit form as the user sent it.
 func postedForm(r *http.Request) formValues {
-	return formValues{
+	return formValues{Filter: filterParam(r), Input: tracker.Input{
 		ID:          r.PostForm.Get("id"),
 		Company:     r.PostForm.Get("company"),
 		JobTitle:    r.PostForm.Get("job_title"),
@@ -20,7 +25,7 @@ func postedForm(r *http.Request) formValues {
 		DateApplied: r.PostForm.Get("date_applied"),
 		Notes:       r.PostForm.Get("notes"),
 		Stage:       r.PostForm.Get("stage"),
-	}
+	}}
 }
 
 func (s *server) create(w http.ResponseWriter, r *http.Request) {
@@ -28,7 +33,7 @@ func (s *server) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	form := postedForm(r)
-	if err := s.t.Create(tracker.Input(form)); err != nil {
+	if err := s.t.Create(form.Input); err != nil {
 		s.fail(w, err, form)
 		return
 	}
@@ -40,10 +45,21 @@ func (s *server) changeStage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.t.ChangeStage(r.PathValue("id"), r.PostForm.Get("stage")); err != nil {
-		s.fail(w, err, formValues{})
+		s.fail(w, err, blankForm(r))
 		return
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	redirectBack(w, r)
+}
+
+func (s *server) markDone(w http.ResponseWriter, r *http.Request) {
+	if !s.parseForm(w, r) {
+		return
+	}
+	if err := s.t.MarkDone(r.PathValue("id")); err != nil {
+		s.fail(w, err, blankForm(r))
+		return
+	}
+	redirectBack(w, r)
 }
 
 func (s *server) stylesheet(w http.ResponseWriter, r *http.Request) {

@@ -30,9 +30,10 @@ type Input struct{ ID, Company, JobTitle, JobURL, DateApplied, Notes, Stage stri
 
 // View is what the list page shows.
 type View struct {
-	Today string
-	Due   []DueItem     // oldest follow-up first
-	Apps  []Application // newest changed first
+	Today  string
+	Filter string        // the one stage in Apps, "" for all
+	Due    []DueItem     // oldest follow-up first, whatever the filter
+	Apps   []Application // newest changed first
 }
 
 // Tracker applies the rules on top of a store.
@@ -61,28 +62,51 @@ func (t *Tracker) Create(in Input) error {
 		if index(apps, in.ID) >= 0 {
 			return nil, store.ErrNoChange
 		}
-		return append(apps, Application{
+		a := Application{
 			ID:          in.ID,
 			Company:     in.Company,
 			JobTitle:    in.JobTitle,
 			JobURL:      in.JobURL,
 			DateApplied: in.DateApplied,
 			Notes:       in.Notes,
-			Stage:       in.Stage,
-			FollowUp:    followUpFor(in.Stage, today(now)),
 			UpdatedAt:   now.UTC(),
-		}), nil
+		}
+		enter(&a, in.Stage, today(now))
+		return append(apps, a), nil
 	}))
 }
 
 // List returns every application, most recently changed first, and the ones due for a follow-up.
 func (t *Tracker) List() View {
-	apps := t.store.All()
+	v, _ := t.ListStage("")
+	return v
+}
+
+// ListStage is List with only the applications in one stage, or all of them if stage is empty. The
+// due list is never filtered (AC-010.4). An unknown stage is an error, and lists all of them.
+func (t *Tracker) ListStage(stage string) (View, error) {
+	err := CheckFilter(stage)
+	if err != nil {
+		stage = ""
+	}
+	apps, today := t.store.All(), today(t.now())
+	v := View{Today: today, Filter: stage, Due: buildDue(apps, today)}
+	if stage != "" {
+		apps = slices.DeleteFunc(apps, func(a Application) bool { return a.Stage != stage })
+	}
 	slices.SortFunc(apps, func(a, b Application) int {
 		return cmp.Or(b.UpdatedAt.Compare(a.UpdatedAt), cmp.Compare(a.ID, b.ID))
 	})
-	today := today(t.now())
-	return View{Today: today, Due: buildDue(apps, today), Apps: apps}
+	v.Apps = apps
+	return v, err
+}
+
+// CheckFilter accepts a stage, or "" for all of them.
+func CheckFilter(stage string) error {
+	if stage != "" && !IsStage(stage) {
+		return &ValidationError{fmt.Sprintf(msgStage, stage)}
+	}
+	return nil
 }
 
 // index is the position of application id in apps, or -1.

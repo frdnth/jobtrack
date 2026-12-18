@@ -84,3 +84,10 @@ func TestPerfDelete(t *testing.T) { // TC-M3-15
 		return http.PostForm(appURL(base, fmt.Sprintf("%032x", i+1), "/delete"), nil)
 	})
 }
+
+func TestPerfMarkDone(t *testing.T) { // TC-M5-15
+	base := perfServer(t)
+	perfRun(t, "markFollowUpDone", 500*time.Millisecond, func(i int) (*http.Response, error) {
+		return http.PostForm(appURL(base, fmt.Sprintf("%032x", 2*i+1), "/done"), nil) // the odd ones are overdue
+	})
+}

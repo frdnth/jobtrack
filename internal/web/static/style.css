@@ -46,7 +46,8 @@ th, td { padding: .5rem .75rem .5rem 0; border-bottom: 1px solid #d0d7de; text-a
 th, td:nth-child(n+3) { white-space: nowrap; }
 
 .overdue { margin-left: .5rem; font-weight: 600; color: #b42318; }
-.move { display: flex; gap: .4rem; align-items: center; }
+.filter { margin-bottom: .75rem; }
+.filter, .move { display: flex; gap: .4rem; align-items: center; }
 
 .confirm { display: flex; gap: 1rem; align-items: center; }
 

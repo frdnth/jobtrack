@@ -11,50 +11,50 @@ type editPage struct {
 	Error string
 	App   tracker.Application // as stored
 	Form  formValues          // what the details form shows
+	Back  string
 }
 
 func (s *server) showEdit(w http.ResponseWriter, r *http.Request) {
 	app, err := s.t.Get(r.PathValue("id"))
 	if err != nil {
-		s.fail(w, err, formValues{})
+		s.fail(w, err, blankForm(r))
 		return
 	}
-	s.render(w, http.StatusOK, "edit.html", editPage{App: app, Form: formFromApp(app)})
+	s.render(w, http.StatusOK, "edit.html", storedPage(r, app))
 }
 
 func (s *server) update(w http.ResponseWriter, r *http.Request) {
 	if !s.parseForm(w, r) {
 		return
 	}
-	id, typed := r.PathValue("id"), postedForm(r)
-	if err := s.t.UpdateDetails(id, tracker.Input(typed)); err != nil {
-		s.failEdit(w, err, id, &typed)
+	typed := postedForm(r)
+	if err := s.t.UpdateDetails(r.PathValue("id"), typed.Input); err != nil {
+		s.failEdit(w, r, err, &typed)
 		return
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	redirectBack(w, r)
 }
 
 func (s *server) setFollowUp(w http.ResponseWriter, r *http.Request) {
 	if !s.parseForm(w, r) {
 		return
 	}
-	id := r.PathValue("id")
-	if err := s.t.SetFollowUp(id, r.PostForm.Get("follow_up")); err != nil {
-		s.failEdit(w, err, id, nil)
+	if err := s.t.SetFollowUp(r.PathValue("id"), r.PostForm.Get("follow_up")); err != nil {
+		s.failEdit(w, r, err, nil)
 		return
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	redirectBack(w, r)
 }
 
 // failEdit shows the edit page again with the reason. Refused details stay as typed; otherwise the
 // page shows what is stored (AC-005.3, AC-012.4). Without an application to edit, it is the list page.
-func (s *server) failEdit(w http.ResponseWriter, err error, id string, typed *formValues) {
-	app, getErr := s.t.Get(id)
+func (s *server) failEdit(w http.ResponseWriter, r *http.Request, err error, typed *formValues) {
+	app, getErr := s.t.Get(r.PathValue("id"))
 	if getErr != nil {
-		s.fail(w, getErr, formValues{})
+		s.fail(w, getErr, blankForm(r))
 		return
 	}
-	page := editPage{App: app, Form: formFromApp(app)}
+	page := storedPage(r, app)
 	var invalid *tracker.ValidationError
 	switch {
 	case errors.As(err, &invalid):
@@ -67,10 +67,14 @@ func (s *server) failEdit(w http.ResponseWriter, err error, id string, typed *fo
 		page.Error = msgSaveFailed
 		s.render(w, http.StatusInternalServerError, "edit.html", page)
 	default:
-		s.fail(w, err, formValues{})
+		s.fail(w, err, blankForm(r))
 	}
 }
 
-func formFromApp(a tracker.Application) formValues {
-	return formValues{Company: a.Company, JobTitle: a.JobTitle, JobURL: a.JobURL, DateApplied: a.DateApplied, Notes: a.Notes}
+// storedPage is the edit page with the application as it is stored.
+func storedPage(r *http.Request, a tracker.Application) editPage {
+	filter := filterParam(r)
+	return editPage{App: a, Back: backURL(filter), Form: formValues{Filter: filter, Input: tracker.Input{
+		Company: a.Company, JobTitle: a.JobTitle, JobURL: a.JobURL, DateApplied: a.DateApplied, Notes: a.Notes,
+	}}}
 }

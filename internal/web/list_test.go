@@ -81,9 +81,9 @@ func TestList(t *testing.T) {
 		if p := unlabeled(body); p != nil {
 			t.Errorf("%q", p)
 		}
-		n := len(controlTag.FindAllString(body, -1)) - 1 // without the hidden id
-		if n != 9 {                                      // 6 in the add form and a stage select in each of the 3 rows
-			t.Errorf("%d visible controls, want 9", n)
+		n := len(controlTag.FindAllString(body, -1)) - strings.Count(body, `type="hidden"`)
+		if n != 10 { // 6 in the add form, the filter, and a stage select in each of the 3 rows
+			t.Errorf("%d visible controls, want 10", n)
 		}
 	})
 }
