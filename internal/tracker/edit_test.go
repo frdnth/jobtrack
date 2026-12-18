@@ -16,7 +16,7 @@ import (
 
 var (
 	edited = store.Application{ID: id("1"), Company: "Acme", JobTitle: "Engineer", JobURL: "https://a.example",
-		DateApplied: "2026-12-10", Notes: "n", Stage: "Interviewing", FollowUp: "2026-12-30", UpdatedAt: time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC)}
+		DateApplied: "2026-12-10", Notes: "a\nb", Stage: "Interviewing", FollowUp: "2026-12-30", UpdatedAt: time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC)}
 	untouched = store.Application{ID: id("2"), Company: "Other", JobTitle: "Tester", Stage: "Rejected", UpdatedAt: edited.UpdatedAt}
 )
 
@@ -87,6 +87,8 @@ func TestSetFollowUp(t *testing.T) {
 func TestEditWritesNothing(t *testing.T) {
 	noCompany := details(edited)
 	noCompany.Company = " "
+	crlf := details(edited) // as a browser posts the edit page back
+	crlf.Notes = "a\r\nb"
 	const dateMsg = "Follow-up date must be a valid date (YYYY-MM-DD)"
 	for _, c := range []struct {
 		name string
@@ -99,6 +101,7 @@ func TestEditWritesNothing(t *testing.T) {
 		{"TC-M3-06 not a date", func(t *tracker.Tracker) error { return t.SetFollowUp(edited.ID, "tomorrow") }, dateMsg},
 		{"TC-M3-07 follow-up, id not stored", func(t *tracker.Tracker) error { return t.SetFollowUp(id("9"), "") }, "application not found"},
 		{"M3-T01 same details", func(t *tracker.Tracker) error { return t.UpdateDetails(edited.ID, details(edited)) }, ""},
+		{"M3-T01 CRLF notes unchanged", func(t *tracker.Tracker) error { return t.UpdateDetails(edited.ID, crlf) }, ""},
 		{"M3-T02 same follow-up", func(t *tracker.Tracker) error { return t.SetFollowUp(edited.ID, edited.FollowUp) }, ""},
 		{"TC-M3-13 delete, id not stored", func(t *tracker.Tracker) error { return t.Delete(id("9")) }, "application not found"},
 	} {

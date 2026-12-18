@@ -80,7 +80,7 @@ Besides the automated tests, these checks are done by hand before a release.
 
 | Check | Result | Date |
 |---|---|---|
-| 1 Wi-Fi off: every request goes to 127.0.0.1 | Not run yet | - |
+| 1 Wi-Fi off: every request goes to 127.0.0.1, and the console shows no error | Not run yet | - |
 | 2 keyboard: add, stage change, delete | Not run yet | - |
 | 2 keyboard: mark done | Not run yet | - |
 | 3 everyday use and error messages | Not run yet | - |

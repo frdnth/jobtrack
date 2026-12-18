@@ -69,6 +69,9 @@ func TestList(t *testing.T) {
 		}
 	})
 	t.Run("TC-M1-20 nothing external", func(t *testing.T) { // the headers are checked in cmd/jobtrack
+		if head, _, _ := strings.Cut(body, "</head>"); !strings.Contains(head, `<link rel="icon" href="data:,">`) {
+			t.Error("no inline icon: browsers will ask for /favicon.ico")
+		}
 		if m := regexp.MustCompile(`<link[^>]+href="https?://|\ssrc="https?://`).FindString(body); m != "" {
 			t.Errorf("external asset: %s", m)
 		}

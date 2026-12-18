@@ -8,7 +8,7 @@ import (
 	"jobtrack/internal/web"
 )
 
-const contentSecurityPolicy = "default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+const contentSecurityPolicy = "default-src 'none'; style-src 'self'; img-src data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
 
 // wrap guards every request (ADR-003). The Host check stops DNS rebinding, where another site's
 // name points at 127.0.0.1; the cross-origin check stops other sites' forms from posting here.
