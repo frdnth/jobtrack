@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<!-- For the manual check that another site can't post to jobtrack. Not part of the app. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cross-origin check</title>
+</head>
+<body>
+<h1>Cross-origin check</h1>
+<p>This page plays another site that tries to delete one of your applications. In jobtrack, copy the
+address of an Edit link and paste it here. The answer must be "Forbidden", and the application must
+still be in the list.</p>
+<form method="post" onsubmit="
+  const id = this.link.value.match(/[0-9a-f]{32}/);
+  if (!id) { alert('Paste the address of an Edit link'); return false; }
+  this.action = 'http://127.0.0.1:4545/applications/' + id[0] + '/delete';">
+<label for="link">Edit link</label>
+<input type="text" id="link" name="link" size="80">
+<button type="submit">Try to delete it</button>
+</form>
+</body>
+</html>

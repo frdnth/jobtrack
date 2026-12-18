@@ -78,18 +78,11 @@ func TestList(t *testing.T) {
 		}
 	})
 	t.Run("TC-M1-23 every visible control has a label", func(t *testing.T) {
-		n := 0
-		for _, tag := range regexp.MustCompile(`<(input|select|textarea)\b[^>]*>`).FindAllString(body, -1) {
-			if strings.Contains(tag, `type="hidden"`) {
-				continue
-			}
-			n++
-			id := regexp.MustCompile(`\sid="([^"]+)"`).FindStringSubmatch(tag)
-			if id == nil || !regexp.MustCompile(`<label for="`+id[1]+`">[^<]+</label>`).MatchString(body) {
-				t.Errorf("no label for %s", tag)
-			}
+		if p := unlabeled(body); p != nil {
+			t.Errorf("%q", p)
 		}
-		if n != 9 { // 6 in the add form and a stage select in each of the 3 rows
+		n := len(controlTag.FindAllString(body, -1)) - 1 // without the hidden id
+		if n != 9 {                                      // 6 in the add form and a stage select in each of the 3 rows
 			t.Errorf("%d visible controls, want 9", n)
 		}
 	})
