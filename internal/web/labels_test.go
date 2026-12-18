@@ -21,7 +21,7 @@ func TestLabels(t *testing.T) { // TC-M4-03
 		name, body string
 		controls   int // visible ones
 	}{
-		{"list", list, 9},
+		{"list", list, 10},
 		{"edit", edit, 6},
 		{"edit, refused", refused, 6},
 		{"delete", del, 0},

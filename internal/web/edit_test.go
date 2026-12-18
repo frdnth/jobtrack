@@ -229,3 +229,8 @@ func TestUpdateAtTheLimits(t *testing.T) { // TC-M3-16
 	app := record("1", store.Application{Company: "Acme", JobTitle: "Engineer"})
 	checkAtTheLimits(t, []store.Application{app}, "/applications/"+app.ID)
 }
+
+func TestUpdateLineBreaks(t *testing.T) { // TC-M3-17
+	app := record("1", store.Application{Company: "Acme", JobTitle: "Engineer"})
+	checkLineBreaks(t, []store.Application{app}, "/applications/"+app.ID)
+}

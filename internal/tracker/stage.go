@@ -18,27 +18,49 @@ const (
 // IsStage reports whether s is in Stages.
 func IsStage(s string) bool { return slices.Contains(Stages, s) }
 
-// followUpFor is the follow-up date of an application that lands in stage today (FR-004).
-func followUpFor(stage, today string) string {
+// isSent reports whether stage means the application went out and is still open.
+func isSent(stage string) bool {
 	switch stage {
 	case "Applied", "Screening", "Interviewing", "Offer":
+		return true
+	}
+	return false
+}
+
+// followUpFor is the next follow-up date, as of today, of an application in stage (FR-004, FR-007).
+func followUpFor(stage, today string) string {
+	if isSent(stage) {
 		return addDays(today, followUpDays)
 	}
 	return ""
 }
 
-// ChangeStage moves an application to any stage and resets or clears its follow-up date (FR-004),
-// also one set by hand. Picking the stage it is already in changes nothing (AC-004.3).
+// enter puts an application in stage: the follow-up date is reset or cleared (FR-004), and an empty
+// date applied is filled in once the application was sent (FR-011).
+func enter(a *Application, stage, today string) {
+	a.Stage = stage
+	a.FollowUp = followUpFor(stage, today)
+	if a.DateApplied == "" && isSent(stage) {
+		a.DateApplied = today
+	}
+}
+
+// ChangeStage moves an application to any stage, which also replaces a follow-up date set by hand.
+// Picking the stage it is already in changes nothing (AC-004.3).
 func (t *Tracker) ChangeStage(id, stage string) error {
 	if !IsStage(stage) {
 		return &ValidationError{fmt.Sprintf(msgStage, stage)}
 	}
 	return t.change(id, func(a *Application, today string) {
 		if a.Stage != stage {
-			a.Stage = stage
-			a.FollowUp = followUpFor(stage, today)
+			enter(a, stage, today)
 		}
 	})
+}
+
+// MarkDone moves the follow-up date 7 days ahead, or clears it in a stage that needs none (FR-007).
+func (t *Tracker) MarkDone(id string) error {
+	return t.change(id, func(a *Application, today string) { a.FollowUp = followUpFor(a.Stage, today) })
 }
 
 // CheckStored is the check every stored record must pass when the data file loads (AC-012.3).

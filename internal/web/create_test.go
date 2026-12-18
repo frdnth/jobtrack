@@ -136,6 +136,33 @@ func checkAtTheLimits(t *testing.T, seed []store.Application, action string) {
 	}
 }
 
+func TestCreateLineBreaks(t *testing.T) { // TC-M1-26
+	checkLineBreaks(t, nil, "/applications")
+}
+
+// checkLineBreaks posts notes just over and exactly at the limit: a CRLF is stored as LF and counts once.
+// The app holds only that application afterwards.
+func checkLineBreaks(t *testing.T, seed []store.Application, action string) {
+	t.Helper()
+	srv, path := newServer(t, day, seed)
+	before := readFile(t, path)
+	a := strings.Repeat("a", 2500)
+	over := a + "\r\n" + a + "a"
+	status, _, body := post(t, srv.URL+action, addForm(map[string]string{"notes": over}), nil)
+	if status != 422 || errorText(body) != "Notes is too long; the limit is 5000 characters" || !strings.Contains(body, over+"</textarea>") {
+		t.Errorf("5001 letters and a line break: status %d, %q, or the typed notes are gone", status, errorText(body))
+	}
+	if readFile(t, path) != before {
+		t.Error("refused, but the file changed")
+	}
+	if status, _, body := post(t, srv.URL+action, addForm(map[string]string{"notes": a[1:] + "\r\n" + a}), nil); status != 303 {
+		t.Fatalf("4999 letters and a line break: status %d, %q", status, errorText(body))
+	}
+	if stored(t, path)[0].Notes != a[1:]+"\n"+a {
+		t.Error("the line break isn't stored as LF")
+	}
+}
+
 func TestBodyCap(t *testing.T) { // M1-T07
 	for _, c := range []struct{ size, want int }{{131072, 303}, {131073, 413}} {
 		srv, path := newServer(t, day, nil)

@@ -24,10 +24,24 @@ func TestFollowUpOnCreate(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if a := tr.List().Apps[0]; a.FollowUp != want || a.Stage != stage {
-				t.Errorf("stage %q, follow-up %q; want %q, %q", a.Stage, a.FollowUp, stage, want)
+			applied := "2028-02-22" // TC-M5-11
+			if want == "" {
+				applied = "" // TC-M5-12
+			}
+			if a := tr.List().Apps[0]; a.FollowUp != want || a.Stage != stage || a.DateApplied != applied {
+				t.Errorf("stage %q, follow-up %q, applied %q; want %q, %q, %q", a.Stage, a.FollowUp, a.DateApplied, stage, want, applied)
 			}
 		})
+	}
+}
+
+func TestCreateKeepsDateApplied(t *testing.T) { // TC-M5-13
+	tr, _ := trackertest.New(t, day, nil)
+	if err := tr.Create(tracker.Input{ID: tracker.NewID(), Company: "Acme", JobTitle: "Engineer", DateApplied: "2026-12-01"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := tr.List().Apps[0].DateApplied; got != "2026-12-01" {
+		t.Errorf("date applied %s", got)
 	}
 }
 

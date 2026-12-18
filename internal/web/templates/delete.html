@@ -1,7 +1,8 @@
 {{template "top" .}}
 <p id="confirm">Delete {{.App.Company}}, {{.App.JobTitle}}? This cannot be undone.</p>
 <form method="post" action="/applications/{{.App.ID}}/delete" class="confirm">
+<input type="hidden" name="filter" value="{{.Filter}}">
 <button type="submit">Confirm</button>
-<a href="/">Cancel</a>
+<a href="{{.Back}}">Cancel</a>
 </form>
 {{template "bottom" .}}

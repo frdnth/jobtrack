@@ -11,8 +11,10 @@ Applying to several roles at once over weeks makes it easy to lose track of whic
 - Move an application through Saved, Applied, Screening, Interviewing, Offer, Rejected and Withdrawn
 - Follow-up date set 7 days ahead when an application is created in or moved to Applied, Screening, Interviewing or Offer, cleared on Saved, Rejected and Withdrawn, and editable by hand
 - "Follow-ups due" list for today and overdue items
+- Mark a follow-up done
 - Delete an application after a confirmation
-- One list of all applications
+- One list of all applications, with a stage filter
+- Date applied filled in automatically
 - Data kept on the laptop between runs
 - Starts from one command
 
@@ -65,6 +67,7 @@ With 500 applications, 20 runs each, on an Apple M4 Pro laptop. Each change incl
 | changeApplicationStage | 11.7ms | 13.1ms | 500 ms |
 | updateApplication | 12.2ms | 13.2ms | 500 ms |
 | deleteApplication | 11.9ms | 14.9ms | 500 ms |
+| markFollowUpDone | 13.0ms | 15.2ms | 500 ms |
 
 ## Browsers and checks
 Besides the automated tests, these checks are done by hand before a release.
@@ -77,8 +80,9 @@ Besides the automated tests, these checks are done by hand before a release.
 
 | Check | Result | Date |
 |---|---|---|
-| 1 Wi-Fi off: every request goes to 127.0.0.1 | Not run yet | - |
+| 1 Wi-Fi off: every request goes to 127.0.0.1, and the console shows no error | Not run yet | - |
 | 2 keyboard: add, stage change, delete | Not run yet | - |
+| 2 keyboard: mark done | Not run yet | - |
 | 3 everyday use and error messages | Not run yet | - |
 | 4 a form on another site cannot delete | Not run yet | - |
 | 5 a phone on the same Wi-Fi cannot connect | Not run yet | - |

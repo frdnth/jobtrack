@@ -76,8 +76,8 @@ func TestChangeStage(t *testing.T) { // TC-M2-02
 			t.Fatalf("status %d to %q, want 303 to /", status, location)
 		}
 		_, body := get(t, srv.URL+location)
-		if row := regexp.MustCompile(`<td>` + c.app.Company + `</td>\n<td></td>\n<td>` + c.to + `</td>\n<td>-</td>\n<td>2026-12-24</td>`); !row.MatchString(body) {
-			t.Errorf("%s is not listed in %s with a new follow-up date", c.app.Company, c.to)
+		if row := regexp.MustCompile(`<td>` + c.app.Company + `</td>\n<td></td>\n<td>` + c.to + `</td>\n<td>2026-12-17</td>\n<td>2026-12-24</td>`); !row.MatchString(body) {
+			t.Errorf("%s is not listed in %s with today as date applied and a new follow-up date", c.app.Company, c.to)
 		}
 	}
 }
@@ -147,25 +147,32 @@ func TestDueList(t *testing.T) {
 	_, body := get(t, srv.URL)
 	_, rows, _ := strings.Cut(dueSection(t, body), "<tbody>\n")
 	rows, _, _ = strings.Cut(rows, "</tbody>")
+	done := func(n, company string) string {
+		return `<td><form method="post" action="/applications/` + strings.Repeat("0", 31) + n + `/done">
+<input type="hidden" name="filter" value="">
+<button type="submit">Mark done<span class="sr-only"> ` + company + `</span></button>
+</form></td>
+`
+	}
 	// TC-M2-09 and TC-M2-10
 	want := `<tr>
 <td>Older</td>
 <td>Analyst</td>
 <td>Applied</td>
 <td>2026-12-15 <span class="overdue">Overdue by 2 days</span></td>
-</tr>
+` + done("5", "Older") + `</tr>
 <tr>
 <td><a href="https://y.example" target="_blank" rel="noopener noreferrer">Yesterday</a></td>
 <td>&lt;i&gt;Dev&lt;/i&gt;</td>
 <td>Applied</td>
 <td>2026-12-16 <span class="overdue">Overdue by 1 day</span></td>
-</tr>
+` + done("4", "Yesterday") + `</tr>
 <tr>
 <td>Today</td>
 <td>Tester</td>
 <td>Offer</td>
 <td>2026-12-17</td>
-</tr>
+` + done("2", "Today") + `</tr>
 `
 	if rows != want {
 		t.Errorf("due rows\n%s\nwant\n%s", rows, want)

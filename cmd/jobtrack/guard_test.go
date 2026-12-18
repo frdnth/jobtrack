@@ -82,7 +82,7 @@ func TestGuard(t *testing.T) {
 				t.Errorf("status %d, %d calls; want 403 Forbidden:\n%s", res.StatusCode, calls, body)
 			}
 			// TC-M1-20
-			if got := res.Header.Get("Content-Security-Policy"); got != "default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" {
+			if got := res.Header.Get("Content-Security-Policy"); got != "default-src 'none'; style-src 'self'; img-src data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" {
 				t.Errorf("Content-Security-Policy: %s", got)
 			}
 			if got := res.Header.Get("X-Content-Type-Options"); got != "nosniff" {

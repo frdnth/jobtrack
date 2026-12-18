@@ -32,8 +32,12 @@ type server struct {
 	pages *template.Template
 }
 
-// formValues is what the user typed, shown again when a form is refused.
-type formValues struct{ ID, Company, JobTitle, JobURL, DateApplied, Notes, Stage string }
+// formValues is what the user typed, shown again when a form is refused, and the stage filter of the
+// list they typed it in.
+type formValues struct {
+	tracker.Input
+	Filter string
+}
 
 type pageData struct {
 	Error  string
@@ -52,6 +56,7 @@ func New(t *tracker.Tracker) http.Handler {
 	mux.HandleFunc("POST /applications/{id}", s.update)
 	mux.HandleFunc("POST /applications/{id}/follow-up", s.setFollowUp)
 	mux.HandleFunc("POST /applications/{id}/stage", s.changeStage)
+	mux.HandleFunc("POST /applications/{id}/done", s.markDone)
 	mux.HandleFunc("GET /applications/{id}/delete", s.showDelete)
 	mux.HandleFunc("POST /applications/{id}/delete", s.deleteApp)
 	mux.HandleFunc("GET /static/style.css", s.stylesheet)
@@ -76,7 +81,8 @@ func writePage(w http.ResponseWriter, status int, page []byte) {
 	w.Write(page)
 }
 
-// renderList shows the list page from stored data, with msg on top and form in the add form.
+// renderList shows the list page from stored data, with msg on top, form in the add form and only
+// the applications in form.Filter.
 func (s *server) renderList(w http.ResponseWriter, status int, msg string, form formValues) {
 	if !tracker.ValidID(form.ID) {
 		form.ID = tracker.NewID()
@@ -84,7 +90,8 @@ func (s *server) renderList(w http.ResponseWriter, status int, msg string, form 
 	if !tracker.IsStage(form.Stage) {
 		form.Stage = "Applied"
 	}
-	s.render(w, status, "list.html", pageData{Error: msg, Form: form, Stages: tracker.Stages, View: s.t.List()})
+	view, _ := s.t.ListStage(form.Filter) // an unknown filter shows everything
+	s.render(w, status, "list.html", pageData{Error: msg, Form: form, Stages: tracker.Stages, View: view})
 }
 
 // fail is the one place an error from the tracker becomes a response.

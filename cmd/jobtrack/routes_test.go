@@ -25,7 +25,7 @@ type route struct {
 
 func (r route) String() string { return r.Method + " " + r.Path }
 
-// routes is every route built so far.
+// routes is every route in the contract.
 var routes = []route{
 	{"GET", "/", nil},
 	{"POST", "/applications", url.Values{"id": {tracker.NewID()}, "company": {"Evil"}, "job_title": {"X"}, "stage": {"Applied"}}},
@@ -33,13 +33,11 @@ var routes = []route{
 	{"GET", "/applications/{id}/edit", nil},
 	{"POST", "/applications/{id}/stage", url.Values{"stage": {"Offer"}}},
 	{"POST", "/applications/{id}/follow-up", url.Values{"follow_up": {"2030-01-01"}}},
+	{"POST", "/applications/{id}/done", url.Values{"filter": {""}}},
 	{"GET", "/applications/{id}/delete", nil},
 	{"POST", "/applications/{id}/delete", nil},
 	{"GET", "/static/style.css", nil},
 }
-
-// notBuilt is what the contract has and the app doesn't yet.
-var notBuilt = []route{{"POST", "/applications/{id}/done", nil}} // M5
 
 // guarded serves the real app behind the real guard, with 3 applications. do sends a route's
 // request for the first of them.
@@ -79,7 +77,7 @@ func TestRoutesMatchContract(t *testing.T) { // M4-T01
 			contract = append(contract, strings.ToUpper(m[1])+" "+path)
 		}
 	}
-	for _, r := range slices.Concat(routes, notBuilt) {
+	for _, r := range routes {
 		known = append(known, r.String())
 	}
 	slices.Sort(contract)
@@ -89,7 +87,7 @@ func TestRoutesMatchContract(t *testing.T) { // M4-T01
 	}
 }
 
-func TestRoutesRefuseForeignPosts(t *testing.T) { // TC-M4-01
+func TestRoutesRefuseForeignPosts(t *testing.T) { // TC-M4-01, TC-M5-14
 	do, path, origin := guarded(t)
 	before := readFile(t, path)
 	for _, r := range routes {
