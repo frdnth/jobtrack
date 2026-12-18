@@ -32,7 +32,7 @@
 
 ### Pages
 - html/template only, parsed once at start from the embedded `templates/*.html`. Fields are always `{{.X}}`, never `template.HTML`.
-- The CSP is `style-src 'self'` and `default-src 'none'`: no `style=` attributes, no `<script>`, no inline `<style>`, no external URLs. Visual tweaks go in `static/style.css`.
+- The CSP is `default-src 'none'`, `style-src 'self'` and `img-src data:` (only for the empty `<link rel="icon" href="data:,">` in every page head, which stops the `/favicon.ico` request): no `style=` attributes, no `<script>`, no inline `<style>`, no external URLs. Visual tweaks go in `static/style.css`.
 - Form inputs are `type="text"` or `select` and `textarea`, never `required`, `maxlength`, `type="url"` or `type="date"`, because browser checks would stop the request before the server's PRD message appears.
 - Every visible input, select and textarea has a `<label for>` with its id. Hidden inputs are exempt.
 - Every page starts with `{{template "top" .}}` and ends with `{{template "bottom" .}}` from `base.html`. The error message is the single `<p id="error" role="alert">`.

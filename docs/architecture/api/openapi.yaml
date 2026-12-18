@@ -286,7 +286,7 @@ components:
           description: Optional, YYYY-MM-DD. Not a valid date, or later than today, gives "Date applied must be a valid date, today or earlier" (AC-001.6).
         notes:
           type: string
-          description: Optional, stored as typed. Over 5000 characters gives "Notes is too long; the limit is 5000 characters" (AC-001.4).
+          description: Optional. Stored as typed, except that each CRLF line break (`\r\n`, as browsers send it from a textarea) is stored as LF (`\n`) before counting, so a line break counts as one character. Over 5000 characters gives "Notes is too long; the limit is 5000 characters" (AC-001.4).
         filter:
           type: string
           description: Same as ReturnFilter.filter.

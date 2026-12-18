@@ -72,7 +72,7 @@ There is one stored entity, Application, so no entity diagram. The file holds `{
 | job_title | string | 1 to 200 characters after trimming | AC-001.3, AC-001.4 |
 | job_url | string, optional | Up to 2000 characters, starts with `http://` or `https://` | AC-001.4, AC-001.5 |
 | date_applied | date `YYYY-MM-DD`, optional | Today or earlier when entered; set to today by FR-011 | AC-001.6, AC-011.1 |
-| notes | string, optional | Up to 5000 characters, stored as typed | AC-001.4 |
+| notes | string, optional | Up to 5000 characters. Stored as typed, except that each CRLF (`\r\n`, which browsers send for a textarea line break) is stored as LF (`\n`) before counting, so a line break counts as one character | AC-001.4 |
 | stage | enum | One of the 7 stages in AC-003.1 | FR-003 |
 | follow_up | date `YYYY-MM-DD`, optional | Set or cleared by FR-004 and FR-007, or by hand (FR-005) | FR-004, FR-005 |
 | updated_at | RFC 3339 timestamp | Set on every change that writes the record | AC-009.1 order |
@@ -160,7 +160,8 @@ Save path: the in-memory state changes only after the file is safely replaced, s
   - Loopback only: the listener binds 127.0.0.1 (NFR-004).
   - Host allow-list: every request's Host must be `127.0.0.1:{port}` or `localhost:{port}`, which blocks DNS rebinding (NFR-004, NFR-005).
   - Cross-origin check: every POST passes the cross-origin check from ADR-003 (NFR-005).
-  - Response headers: `Content-Security-Policy: default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'` and `X-Content-Type-Options: nosniff` (NFR-003, AC-009.4).
+  - Response headers: `Content-Security-Policy: default-src 'none'; style-src 'self'; img-src data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'` and `X-Content-Type-Options: nosniff` (NFR-003, AC-009.4).
+  - Page icon: every page head has a `link rel="icon" href="data:,"` element, an empty icon embedded in the page, so browsers don't request `/favicon.ico` and the Network tab shows no failed request (manual checklist step 1). `img-src data:` is in the CSP only so the browser may use that icon without a console error; it allows images embedded in the page and nothing fetched from anywhere, so NFR-003 still holds.
   - Input: every POST body, on all six POST operations including markFollowUpDone and deleteApplication, is capped at 128 KiB (131,072 bytes) as sent on the wire and answers 413 over it, and every field is validated in CMP-tracker. ASSUMED, derived from the encoded size: forms arrive as application/x-www-form-urlencoded, so one code point can take up to 12 bytes (4 UTF-8 bytes, each sent as `%XX`). The four text fields at the AC-001.4 limits (200 + 200 + 2000 + 5000 = 7,400 code points) are at most 88,800 bytes. Field names, the id, stage, dates and filter add under 1 KiB. A valid form at the limits therefore stays under 90,000 bytes, which leaves about 40 KB of headroom under the cap.
   - Path ids that are not 32 hex characters return 404.
   - Job links use `target="_blank" rel="noopener noreferrer"` (AC-009.3).
