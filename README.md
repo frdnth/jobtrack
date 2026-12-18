@@ -74,18 +74,18 @@ Besides the automated tests, these checks are done by hand before a release.
 
 | Browser | Version |
 |---|---|
-| Chrome | Not checked yet |
-| Safari | Not checked yet |
-| Firefox | Not checked yet |
+| Chrome | Version 159.0.8154.112 (Official Build) (arm64) |
+| Safari | Version 26.6.2 (21624.5.1.11.3) |
+| Firefox | Version 162.0.1 (64-bit) |
 
 | Check | Result | Date |
 |---|---|---|
-| 1 Wi-Fi off: every request goes to 127.0.0.1, and the console shows no error | Not run yet | - |
-| 2 keyboard: add, stage change, delete | Not run yet | - |
-| 2 keyboard: mark done | Not run yet | - |
-| 3 everyday use and error messages | Not run yet | - |
-| 4 a form on another site cannot delete | Not run yet | - |
-| 5 a phone on the same Wi-Fi cannot connect | Not run yet | - |
+| 1 Wi-Fi off: every request goes to 127.0.0.1, and the console shows no error | Passed | 2026-12-18 |
+| 2 keyboard: add, stage change, delete | Passed | 2026-12-18 |
+| 2 keyboard: mark done | Passed | 2026-12-18 |
+| 3 everyday use and error messages | Passed | 2026-12-18 |
+| 4 a form on another site cannot delete | Passed | 2026-12-18 |
+| 5 a phone on the same Wi-Fi cannot connect | Passed | 2026-12-18 |
 
 For check 4, start the app, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory testdata`, wait until it prints "Serving HTTP", and open `http://127.0.0.1:8000/cross-origin.html`.
 
