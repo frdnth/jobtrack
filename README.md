@@ -2,6 +2,8 @@
 
 A web page on my own laptop where I track the jobs I apply to, which stage each one is at, and when to follow up.
 
+![The jobtrack page with made-up applications: follow-ups due at the top, then the add form and the full list](docs/screenshot.png)
+
 ## Why
 Applying to several roles at once over weeks makes it easy to lose track of which employers I owe a message to. jobtrack keeps one list of applications with their stage and a follow-up date, and shows what is due today at the top of the page. It runs only on my laptop, needs no account and makes no outbound requests.
 
@@ -51,6 +53,14 @@ go test -v -run Perf ./...
 
 The first runs everything. The second prints the timings below.
 
+## Design
+Plain HTML forms, no JavaScript, and only the Go standard library. Requests go from `cmd/jobtrack` (flags, Host and origin checks) to `internal/web` (pages and forms), `internal/tracker` (the rules) and `internal/store` (the JSON file).
+
+- [Requirements](docs/product/prd.md)
+- [Architecture](docs/architecture/hld.md) and [decision records](docs/architecture/adr/)
+- [HTTP contract](docs/architecture/api/openapi.yaml); tests check that the routes match it and that every form refuses posts from other sites
+- [Test strategy](docs/architecture/test-strategy.md) and [milestones](docs/plan/milestones.md)
+
 ## Data and privacy
 - Everything is in one JSON file that only your user account can read (mode 0600). Each change is written to a new file that then replaces the old one, so a failed save leaves your data as it was.
 - To back up, copy that file. There is no export.
@@ -91,3 +101,6 @@ For check 4, start the app, run `python3 -m http.server 8000 --bind 127.0.0.1 --
 
 ## Status
 The first release covers one user on one laptop: adding, staging, following up and deleting applications. It leaves out contacts, notifications, export and backup, stage history, custom stages and phone layouts.
+
+## License
+[MIT](LICENSE)

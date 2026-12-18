@@ -1,3 +1,7 @@
 .claude/
 .groundplan/
 /jobtrack
+
+# working notes, kept local
+docs/**/HANDOFF.md
+docs/consistency-report.md
