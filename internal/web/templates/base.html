@@ -15,3 +15,18 @@
 {{define "bottom"}}</body>
 </html>
 {{end}}
+
+{{/* The fields the add and edit forms share. */}}
+{{define "details"}}<label for="company">Company</label>
+<input type="text" id="company" name="company" value="{{.Company}}">
+<label for="job_title">Job title</label>
+<input type="text" id="job_title" name="job_title" value="{{.JobTitle}}">
+<label for="job_url">Job URL (optional)</label>
+<input type="text" id="job_url" name="job_url" value="{{.JobURL}}">
+<label for="date_applied">Date applied (YYYY-MM-DD)</label>
+<input type="text" id="date_applied" name="date_applied" value="{{.DateApplied}}">
+<label for="notes">Notes (optional)</label>
+{{/* A browser drops the first newline after the tag, so this one protects a newline the user typed. */ -}}
+<textarea id="notes" name="notes" rows="3">
+{{.Notes}}</textarea>
+{{end}}

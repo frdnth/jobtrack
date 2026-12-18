@@ -48,6 +48,8 @@ th, td:nth-child(n+3) { white-space: nowrap; }
 .overdue { margin-left: .5rem; font-weight: 600; color: #b42318; }
 .move { display: flex; gap: .4rem; align-items: center; }
 
+.confirm { display: flex; gap: 1rem; align-items: center; }
+
 .notes { margin-top: .25rem; font-size: .875rem; color: #57606a; white-space: pre-wrap; }
 
 /* For screen readers only */

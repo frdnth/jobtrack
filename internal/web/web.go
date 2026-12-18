@@ -18,6 +18,8 @@ import (
 // to 4 bytes, each byte sent as %XX (HLD Cross-cutting, Input).
 const maxBodyBytes = 128 << 10
 
+const msgSaveFailed = "Could not save your change"
+
 var (
 	//go:embed templates/*.html
 	templateFiles embed.FS
@@ -46,7 +48,12 @@ func New(t *tracker.Tracker) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.list)
 	mux.HandleFunc("POST /applications", s.create)
+	mux.HandleFunc("GET /applications/{id}/edit", s.showEdit)
+	mux.HandleFunc("POST /applications/{id}", s.update)
+	mux.HandleFunc("POST /applications/{id}/follow-up", s.setFollowUp)
 	mux.HandleFunc("POST /applications/{id}/stage", s.changeStage)
+	mux.HandleFunc("GET /applications/{id}/delete", s.showDelete)
+	mux.HandleFunc("POST /applications/{id}/delete", s.deleteApp)
 	mux.HandleFunc("GET /static/style.css", s.stylesheet)
 	return mux
 }
@@ -89,7 +96,7 @@ func (s *server) fail(w http.ResponseWriter, err error, form formValues) {
 	case errors.Is(err, tracker.ErrNotFound):
 		s.renderList(w, http.StatusNotFound, "Application not found", form)
 	case errors.Is(err, tracker.ErrSave): // the store logged it
-		s.renderList(w, http.StatusInternalServerError, "Could not save your change", form)
+		s.renderList(w, http.StatusInternalServerError, msgSaveFailed, form)
 	default:
 		slog.Error("request failed", "err", err)
 		s.renderList(w, http.StatusInternalServerError, "Something went wrong", form)

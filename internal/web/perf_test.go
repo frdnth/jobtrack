@@ -69,3 +69,18 @@ func TestPerfChangeStage(t *testing.T) { // TC-M2-14
 		return http.PostForm(fmt.Sprintf("%s/applications/%032x/stage", base, i+1), url.Values{"stage": {"Interviewing"}})
 	})
 }
+
+func TestPerfUpdate(t *testing.T) { // TC-M3-15
+	base := perfServer(t)
+	perfRun(t, "updateApplication", 500*time.Millisecond, func(i int) (*http.Response, error) {
+		id := fmt.Sprintf("%032x", i+1)
+		return http.PostForm(appURL(base, id, ""), detailsForm(map[string]string{"company": "Edited " + id}))
+	})
+}
+
+func TestPerfDelete(t *testing.T) { // TC-M3-15
+	base := perfServer(t)
+	perfRun(t, "deleteApplication", 500*time.Millisecond, func(i int) (*http.Response, error) {
+		return http.PostForm(appURL(base, fmt.Sprintf("%032x", i+1), "/delete"), nil)
+	})
+}

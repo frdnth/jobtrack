@@ -58,7 +58,7 @@ func (t *Tracker) Create(in Input) error {
 		return err
 	}
 	return saveErr(t.store.Mutate(func(apps []Application) ([]Application, error) {
-		if slices.ContainsFunc(apps, func(a Application) bool { return a.ID == in.ID }) {
+		if index(apps, in.ID) >= 0 {
 			return nil, store.ErrNoChange
 		}
 		return append(apps, Application{
@@ -83,6 +83,30 @@ func (t *Tracker) List() View {
 	})
 	today := today(t.now())
 	return View{Today: today, Due: buildDue(apps, today), Apps: apps}
+}
+
+// index is the position of application id in apps, or -1.
+func index(apps []Application, id string) int {
+	return slices.IndexFunc(apps, func(a Application) bool { return a.ID == id })
+}
+
+// change runs fn on application id and saves the result. If fn leaves the application as it was,
+// nothing is written and it keeps its place in the list.
+func (t *Tracker) change(id string, fn func(a *Application, today string)) error {
+	now := t.now()
+	return saveErr(t.store.Mutate(func(apps []Application) ([]Application, error) {
+		i := index(apps, id)
+		if i < 0 {
+			return nil, ErrNotFound
+		}
+		before := apps[i]
+		fn(&apps[i], today(now))
+		if apps[i] == before {
+			return nil, store.ErrNoChange
+		}
+		apps[i].UpdatedAt = now.UTC()
+		return apps, nil
+	}))
 }
 
 // saveErr turns the store's save failure into ErrSave, so callers don't need to know the store.

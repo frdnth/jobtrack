@@ -33,20 +33,12 @@ func (t *Tracker) ChangeStage(id, stage string) error {
 	if !IsStage(stage) {
 		return &ValidationError{fmt.Sprintf(msgStage, stage)}
 	}
-	now := t.now()
-	return saveErr(t.store.Mutate(func(apps []Application) ([]Application, error) {
-		i := slices.IndexFunc(apps, func(a Application) bool { return a.ID == id })
-		if i < 0 {
-			return nil, ErrNotFound
+	return t.change(id, func(a *Application, today string) {
+		if a.Stage != stage {
+			a.Stage = stage
+			a.FollowUp = followUpFor(stage, today)
 		}
-		if apps[i].Stage == stage {
-			return nil, store.ErrNoChange
-		}
-		apps[i].Stage = stage
-		apps[i].FollowUp = followUpFor(stage, today(now))
-		apps[i].UpdatedAt = now.UTC()
-		return apps, nil
-	}))
+	})
 }
 
 // CheckStored is the check every stored record must pass when the data file loads (AC-012.3).

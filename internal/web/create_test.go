@@ -3,8 +3,6 @@ package web
 import (
 	"html"
 	"net/url"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -88,11 +86,7 @@ func TestCreateInvalid(t *testing.T) {
 func TestCreateSaveFails(t *testing.T) { // TC-M1-18
 	srv, path := newServer(t, day, nil)
 	before := readFile(t, path)
-	dir := filepath.Dir(path)
-	if err := os.Chmod(dir, 0o500); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { os.Chmod(dir, 0o700) })
+	readOnly(t, path)
 	status, _, body := post(t, srv.URL+"/applications", addForm(nil), nil)
 	if status != 500 || errorText(body) != "Could not save your change" {
 		t.Errorf("status %d, %q", status, errorText(body))
@@ -106,21 +100,24 @@ func TestCreateSaveFails(t *testing.T) { // TC-M1-18
 }
 
 func TestCreateAtTheLimits(t *testing.T) { // TC-M1-25
+	checkAtTheLimits(t, nil, "/applications")
+}
+
+// checkAtTheLimits posts every field at its limit, in 4-byte characters, and checks what is stored
+// and listed. The app holds only that application afterwards.
+func checkAtTheLimits(t *testing.T, seed []store.Application, action string) {
+	t.Helper()
 	e := func(n int) string { return strings.Repeat("\U0001F600", n) }
 	want := map[string]string{"company": e(200), "job_title": e(200), "job_url": "https://" + e(1992), "notes": e(5000)}
 	form := addForm(want)
 	if n := len(form.Encode()); n <= 64<<10 || n >= maxBodyBytes {
 		t.Fatalf("the body is %d bytes: it doesn't test the cap", n)
 	}
-	srv, path := newServer(t, day, nil)
-	if status, _, body := post(t, srv.URL+"/applications", form, nil); status != 303 {
+	srv, path := newServer(t, day, seed)
+	if status, _, body := post(t, srv.URL+action, form, nil); status != 303 {
 		t.Fatalf("status %d, %q", status, errorText(body))
 	}
-	s, err := store.Open(path, tracker.CheckStored)
-	if err != nil {
-		t.Fatal(err)
-	}
-	a := s.All()[0]
+	a := stored(t, path)[0]
 	for field, got := range map[string]string{"company": a.Company, "job_title": a.JobTitle, "job_url": a.JobURL, "notes": a.Notes} {
 		if got != want[field] {
 			t.Errorf("stored %s differs from what was sent", field)

@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"net/url"
 	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -201,11 +200,7 @@ func TestRejectedLeavesDueList(t *testing.T) { // TC-M2-06, TC-M2-12
 func TestChangeStageSaveFails(t *testing.T) { // M2-T04
 	app := record("1", store.Application{Company: "Acme", FollowUp: "2026-12-14"})
 	srv, path := newServer(t, day, []store.Application{app})
-	dir := filepath.Dir(path)
-	if err := os.Chmod(dir, 0o500); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { os.Chmod(dir, 0o700) })
+	readOnly(t, path)
 	status, _, body := post(t, stageURL(srv.URL, app), url.Values{"stage": {"Rejected"}}, nil)
 	if status != 500 || errorText(body) != "Could not save your change" {
 		t.Errorf("status %d, %q", status, errorText(body))

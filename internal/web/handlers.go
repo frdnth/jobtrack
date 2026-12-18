@@ -10,11 +10,9 @@ func (s *server) list(w http.ResponseWriter, r *http.Request) {
 	s.renderList(w, http.StatusOK, "", formValues{})
 }
 
-func (s *server) create(w http.ResponseWriter, r *http.Request) {
-	if !s.parseForm(w, r) {
-		return
-	}
-	form := formValues{
+// postedForm is the add or edit form as the user sent it.
+func postedForm(r *http.Request) formValues {
+	return formValues{
 		ID:          r.PostForm.Get("id"),
 		Company:     r.PostForm.Get("company"),
 		JobTitle:    r.PostForm.Get("job_title"),
@@ -23,6 +21,13 @@ func (s *server) create(w http.ResponseWriter, r *http.Request) {
 		Notes:       r.PostForm.Get("notes"),
 		Stage:       r.PostForm.Get("stage"),
 	}
+}
+
+func (s *server) create(w http.ResponseWriter, r *http.Request) {
+	if !s.parseForm(w, r) {
+		return
+	}
+	form := postedForm(r)
 	if err := s.t.Create(tracker.Input(form)); err != nil {
 		s.fail(w, err, form)
 		return

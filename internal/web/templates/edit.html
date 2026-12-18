@@ -1,0 +1,18 @@
+{{template "top" .}}
+<section>
+<h2>Edit application</h2>
+<p>Stage: {{.App.Stage}}</p>
+<form method="post" action="/applications/{{.App.ID}}" class="fields">
+{{template "details" .Form}}<button type="submit">Save details</button>
+</form>
+</section>
+
+<section>
+<form method="post" action="/applications/{{.App.ID}}/follow-up" class="fields">
+<label for="follow_up">Follow-up date (YYYY-MM-DD, empty to clear)</label>
+<input type="text" id="follow_up" name="follow_up" value="{{.App.FollowUp}}">
+<button type="submit">Save follow-up date</button>
+</form>
+</section>
+<p><a href="/">Back to the list</a></p>
+{{template "bottom" .}}
